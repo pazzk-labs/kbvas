@@ -118,6 +118,34 @@ void kbvas_framer_flush(struct kbvas_framer *self,
 	self->skipping = false;
 }
 
+bool kbvas_frame_parse(const uint8_t *frame, size_t len,
+		struct kbvas_reading *reading)
+{
+	if (len < 2 || !is_order(frame[0]) || !is_order_valid(frame)) {
+		return false;
+	}
+
+	const size_t header = get_tlv_size(frame);
+
+	if (len <= header) {
+		return false;
+	}
+
+	uint32_t value = 0;
+	for (size_t i = get_header_size(frame[0]); i < header; i++) {
+		value = value << 8 | frame[i];
+	}
+
+	*reading = (struct kbvas_reading) {
+		.order = (kbvas_order_t)frame[0],
+		.order_value = value,
+		.data = &frame[header],
+		.datasize = len - header,
+	};
+
+	return true;
+}
+
 void kbvas_framer_init(struct kbvas_framer *self)
 {
 	memset(self, 0, sizeof(*self));

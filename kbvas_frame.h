@@ -21,6 +21,30 @@ extern "C" {
 #define KBVAS_MAX_FRAME_SIZE			1024
 #endif
 
+/** What the order of readings is told by. The values are their tags. */
+typedef enum {
+	KBVAS_ORDER_TIMESTAMP			= 0xA1, /* UTC in seconds */
+	KBVAS_ORDER_SESSION_DURATION		= 0xB1,
+	KBVAS_ORDER_COUNTER			= 0xC1,
+} kbvas_order_t;
+
+struct kbvas_reading {
+	kbvas_order_t order;
+	uint32_t order_value;
+	const uint8_t *data; /* TLVs after the order, in the given frame */
+	size_t datasize;
+};
+
+/**
+ * @brief Separates the order, which is sent in plain text, from the rest.
+ *
+ * @param[in] frame Reading given by @ref kbvas_frame_callback_t.
+ *
+ * @return false if it does not start with an order, or has nothing else.
+ */
+bool kbvas_frame_parse(const uint8_t *frame, size_t len,
+		struct kbvas_reading *reading);
+
 /**
  * @brief Callback for a complete reading.
  *

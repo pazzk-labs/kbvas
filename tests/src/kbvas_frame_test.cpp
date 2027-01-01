@@ -154,3 +154,34 @@ TEST(KbvasFramer, ShouldDeliverNothing_WhenPausedWithoutData) {
 	LONGS_EQUAL(0, count);
 	LONGS_EQUAL(0, framer.dropped);
 }
+
+static void check_reading(const uint8_t *frame, size_t len,
+		kbvas_order_t order, uint32_t value, size_t header) {
+	struct kbvas_reading reading;
+	CHECK(kbvas_frame_parse(frame, len, &reading));
+	LONGS_EQUAL(order, reading.order);
+	UNSIGNED_LONGS_EQUAL(value, reading.order_value);
+	POINTERS_EQUAL(&frame[header], reading.data);
+	LONGS_EQUAL(len - header, reading.datasize);
+}
+
+TEST(KbvasFramer, ShouldSeparateOrderFromTheRest) {
+	const uint8_t late[] = { 0xA1, 4, 0xFE, 0xDC, 0xBA, 0x98, 0xA3, 1, 0 };
+	const uint8_t count[] = { 0xC1, 2, 0xFF, 0xFE, 0xA3, 1, 0 };
+	check_reading(by_time, sizeof(by_time), KBVAS_ORDER_TIMESTAMP, 1, 6);
+	check_reading(by_duration, sizeof(by_duration), KBVAS_ORDER_SESSION_DURATION, 3, 6);
+	check_reading(by_counter, sizeof(by_counter), KBVAS_ORDER_COUNTER, 5, 4);
+	check_reading(late, sizeof(late), KBVAS_ORDER_TIMESTAMP, 0xFEDCBA98, 6);
+	check_reading(count, sizeof(count), KBVAS_ORDER_COUNTER, 0xFFFE, 4);
+}
+
+TEST(KbvasFramer, ShouldNotParse_WhenOrderIsMissingWrongOrAlone) {
+	struct kbvas_reading reading;
+	const uint8_t no_order[] = { 0xA3, 1, 100, 0xA4, 1, 100 };
+	const uint8_t wrong_length[] = { 0xC1, 4, 0, 0, 0, 1, 0xA3, 1, 100 };
+	CHECK(!kbvas_frame_parse(no_order, sizeof(no_order), &reading));
+	CHECK(!kbvas_frame_parse(wrong_length, sizeof(wrong_length), &reading));
+	for (size_t len = 0; len <= 6; len++) {
+		CHECK(!kbvas_frame_parse(by_time, len, &reading));
+	}
+}

@@ -4,10 +4,12 @@ COMPONENT_NAME = KBVAS
 
 SRC_FILES = \
 	../kbvas.c \
+	../kbvas_frame.c \
 	../kbvas_memory_backend.c \
 
 TEST_SRC_FILES = \
 	src/kbvas_test.cpp \
+	src/kbvas_frame_test.cpp \
 	src/test_all.cpp \
 	../external/libmcu/modules/common/src/base64.c \
 	../external/libmcu/tests/stubs/logging.cpp \

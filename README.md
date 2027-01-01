@@ -8,8 +8,20 @@
 ```c
 #define BATCH_MAXLEN  10
 
+static struct kbvas_framer framer; /* one per connection */
+
+static void on_kbvas_frame(const uint8_t *frame, size_t len, void *ctx) {
+    kbvas_enqueue(kbvas, frame, len);
+}
+
+/* TCP may split or merge readings */
 static void on_kbvas_receive(const void *data, size_t datasize) {
-    kbvas_enqueue(kbvas, data, datasize);
+    kbvas_framer_feed(&framer, data, datasize, on_kbvas_frame, NULL);
+}
+
+/* nothing received for a second, or closed */
+static void on_kbvas_pause(void) {
+    kbvas_framer_flush(&framer, on_kbvas_frame, NULL);
 }
 
 static bool on_kbvas_iterate(struct kbvas *self, const struct kbvas_entry *entry, void *ctx) {
